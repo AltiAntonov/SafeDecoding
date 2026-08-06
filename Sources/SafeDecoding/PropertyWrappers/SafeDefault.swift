@@ -32,7 +32,6 @@ extension SafeDefault: Decodable {
     /// Decodes the wrapped value and falls back to its neutral default on failure.
     ///
     /// - Parameter decoder: The decoder for the wrapped property.
-    /// - Throws: Any error thrown while asking the decoder for a single-value container.
     public init(from decoder: Decoder) throws {
         var isNull = false
 
@@ -41,7 +40,13 @@ extension SafeDefault: Decodable {
             isNull = container.decodeNil()
             self.wrappedValue = try container.decode(Value.self)
         } catch {
-            let fieldPath = decoder.codingPath.map(\.stringValue).joined(separator: ".")
+            let fallbackPath = decoder.codingPath.isEmpty
+                ? "<root>"
+                : decoder.codingPath.map(\.stringValue).joined(separator: ".")
+            let fieldPath = SafeDecodingDiagnostics.normalizedFieldPath(
+                from: decoder.codingPath,
+                fallbackPath: fallbackPath
+            )
             let diagnosticError: Error
 
             if isNull, case let DecodingError.typeMismatch(type, context) = error {
@@ -52,10 +57,10 @@ extension SafeDefault: Decodable {
 
             SafeDecodingDiagnostics.emit(
                 SafeDecodingIssue(
-                    fieldPath: fieldPath.isEmpty ? "<root>" : fieldPath,
+                    fieldPath: fieldPath,
                     errorDescription: SafeDecodingDiagnostics.description(
                         for: diagnosticError,
-                        fallbackPath: fieldPath.isEmpty ? "<root>" : fieldPath
+                        fallbackPath: fieldPath
                     )
                 )
             )
@@ -63,3 +68,5 @@ extension SafeDefault: Decodable {
         }
     }
 }
+
+extension SafeDefault: Sendable where Value: Sendable {}

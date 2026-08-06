@@ -18,6 +18,18 @@ private struct DefaultedUser: Decodable {
     let profile: DefaultedProfile
 }
 
+private struct DefaultedItem: Decodable {
+    @SafeDefault var name: String
+}
+
+private struct DefaultedItemsResponse: Decodable {
+    let items: [DefaultedItem]
+}
+
+private struct SendableDefaultedModel: Decodable, Sendable {
+    @SafeDefault var name: String
+}
+
 private struct PaymentRecord: Decodable {
     @SafeDefault var note: String
     let paymentToken: String
@@ -44,6 +56,15 @@ func safeDefaultDecodesValidStandardValues() throws {
     #expect(result.value.isActive)
     #expect(result.value.rating == 4.5)
     #expect(result.report.issues.isEmpty)
+}
+
+@Test
+func safeDefaultSupportsSendableModels() throws {
+    let data = Data(#"{"name":"Ava"}"#.utf8)
+
+    let model = try JSONDecoder().decode(SendableDefaultedModel.self, from: data)
+
+    #expect(model.name == "Ava")
 }
 
 @Test
@@ -94,6 +115,17 @@ func malformedSafeDefaultValuesEmitAllIssuesInDeclarationOrder() throws {
 }
 
 @Test
+func malformedSafeDefaultArrayDefaultsTheEntireArray() throws {
+    let data = Data(#"{"scores":[1,"invalid",2]}"#.utf8)
+
+    let result = try SafeJSONDecoder().decode(DefaultedRecord.self, from: data)
+
+    #expect(result.value.scores == [])
+    #expect(result.report.issues.count == 1)
+    #expect(result.report.issues.map(\.fieldPath) == ["scores"])
+}
+
+@Test
 func nestedMalformedSafeDefaultValueReportsFullPath() throws {
     let data = Data(#"{"profile":{"displayName":42}}"#.utf8)
 
@@ -103,6 +135,17 @@ func nestedMalformedSafeDefaultValueReportsFullPath() throws {
     #expect(result.value.profile.displayName == "")
     #expect(result.report.issues.map(\.fieldPath) == ["profile.displayName"])
     #expect(issue.errorDescription.contains("Path: profile.displayName."))
+}
+
+@Test
+func arrayNestedMalformedSafeDefaultValueReportsNormalizedFullPath() throws {
+    let data = Data(#"{"items":[{"name":42}]}"#.utf8)
+
+    let result = try SafeJSONDecoder().decode(DefaultedItemsResponse.self, from: data)
+    let item = try #require(result.value.items.first)
+
+    #expect(item.name == "")
+    #expect(result.report.issues.map(\.fieldPath) == ["items.0.name"])
 }
 
 @Test
