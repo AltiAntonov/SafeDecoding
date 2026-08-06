@@ -1,0 +1,25 @@
+name: SafeDecodingExample
+options:
+  bundleIdPrefix: com.altimirantonov
+  deploymentTarget:
+    iOS: "17.0"
+    macOS: "14.0"
+packages:
+  SafeDecoding:
+    path: ../..
+targets:
+  SafeDecodingExample:
+    type: application
+    platform: auto
+    supportedDestinations: [iOS, macOS]
+    sources:
+      - SafeDecodingExample
+    dependencies:
+      - package: SafeDecoding
+        product: SafeDecoding
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.altimirantonov.SafeDecodingExample
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: 6.0
+        CODE_SIGNING_ALLOWED: NO

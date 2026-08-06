@@ -1,0 +1,11 @@
+{
+  "title": 404,
+  "retryCount": "later",
+  "isEnabled": null,
+  "role": 99,
+  "users": [
+    { "id": 1, "nickname": "Ava" },
+    { "id": "broken", "nickname": "Skipped" },
+    { "id": 2, "nickname": 42 }
+  ]
+}
