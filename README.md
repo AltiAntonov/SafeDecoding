@@ -27,6 +27,7 @@
 ## Features
 
 - `@SafeDecodable` for optional field failure isolation
+- `@SafeDefault` for opt-in neutral defaults such as an empty string, zero, or `false`
 - `@LossySafeDecodable` for opt-in lossy array recovery
 - `SafeDecodingFallbackProvider` for typed fallback values on required fields
 - `@SafeFallbackDecodable` for fallback-backed required-value decoding
@@ -39,6 +40,8 @@
 The current public API is intentionally centered on:
 
 - `SafeDecodable`
+- `SafeDefault`
+- `SafeDecodingDefaultValue`
 - `LossySafeDecodable`
 - `SafeDecodingFallbackProvider`
 - `SafeFallbackDecodable`
@@ -51,7 +54,7 @@ The current public API is intentionally centered on:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/AltiAntonov/SafeDecoding.git", from: "0.6.0")
+    .package(url: "https://github.com/AltiAntonov/SafeDecoding.git", from: "0.8.0")
 ]
 ```
 
@@ -103,6 +106,8 @@ Use the wrapper that matches the recovery boundary you actually want:
 
 - `@SafeDecodable`
   Use when one optional-like value may be missing or malformed, and `nil` is the correct recovery.
+- `@SafeDefault`
+  Use when a neutral value is correct; no fallback provider is needed for supported types.
 - `@SafeFallbackDecodable`
   Use when one required value must stay usable, and you want a typed fallback such as `"unknown"`, `"ZZ"`, or an enum case.
 - `@LossySafeDecodable`
@@ -113,6 +118,23 @@ Use the wrapper that matches the recovery boundary you actually want:
   Use plain values and plain arrays when malformed data should still fail the decode.
 
 This is the intended `1.0` mental model: wrappers mark recovery boundaries explicitly in the model, while unwrapped values remain strict.
+
+## Neutral Defaults
+
+```swift
+import SafeDecoding
+
+struct Response: Decodable {
+    @SafeDefault var title: String
+    @SafeDefault var items: [String]
+    @SafeDefault var retryCount: Int
+    @SafeDefault var isEnabled: Bool
+}
+```
+
+These fields recover to an empty string, an empty array, zero, and `false`, respectively. Missing keys default silently. An explicit `null` or malformed value defaults and records an issue when diagnostics are captured. A malformed array defaults as a whole; use `@LossySafeDecodable` to preserve valid elements instead. Use `@SafeFallbackDecodable` when you need an app-specific value.
+
+Keep credentials, identities, money and currency, authorization decisions, permissions, and entitlements strict. Dates have no universal neutral value: keep them strict unless your app explicitly defines, documents, and tests a suitable fallback.
 
 ## Nested Models
 
@@ -265,6 +287,23 @@ if report.hasIssues {
 
 This keeps the decoded model usable while giving the caller explicit access to the recovered-field issues.
 
+### Logging Recovered Fields
+
+Send the report to your app's logger rather than logging the response body. Treat field paths and decoder descriptions as private because they can include dynamic keys or application data.
+
+```swift
+import OSLog
+import SafeDecoding
+
+let logger = Logger(subsystem: "com.example.api", category: "SafeDecoding")
+let result = try SafeJSONDecoder().decode(Response.self, from: data)
+for issue in result.report.issues {
+    logger.warning("Recovered field: \(issue.fieldPath, privacy: .private)")
+}
+```
+
+Do not log raw payloads, tokens, personal information, or payment details.
+
 ## Typed Fallbacks
 
 Use `SafeDecodingFallbackProvider` when the field is required by your model shape but upstream data is noisy.
@@ -342,13 +381,17 @@ Use `SafeDecoding` when:
 
 ## Stabilization Notes
 
-`0.7.0` is the pre-`1.0` stabilization release. The package surface is now intended to be reviewed for long-term coherence rather than expanded with another major recovery primitive.
+`0.7.0` clarified explicit recovery boundaries. `0.8.0` adds neutral defaults without changing the existing behavior of unwrapped properties or the other wrappers.
 
 ## Documentation
 
 `README.md` is the primary package documentation for the currently shipped package surface.
 
 Swift Package Index metadata is configured in `.spi.yml` so the package page can reflect the current target and author metadata cleanly.
+
+## Example App
+
+Open [SafeDecodingExample.xcodeproj](Examples/SafeDecodingExample/SafeDecodingExample.xcodeproj) and run the `SafeDecodingExample` scheme on iOS 17+ or macOS 14+. The app uses bundled sample data to demonstrate neutral defaults, typed fallbacks, lossy arrays, report logging, and strict authorization decoding.
 
 ## Testing
 
