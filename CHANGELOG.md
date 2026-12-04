@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## 0.8.0
+
+### Added
+
+- `@SafeDefault` and `SafeDecodingDefaultValue` for explicit neutral defaults. Missing keys default silently; explicit nulls and malformed values default and record a diagnostic.
+- A SwiftUI example app for iOS 17 and macOS 14 that demonstrates recovery, reporting, and strict decoding boundaries.
+- CI builds the example for macOS and the iOS Simulator.
+
+### Changed
+
+- The README distinguishes neutral defaults from application-owned fallbacks and documents private logging and strict fields.
+
+### Breaking Changes
+
+- None. Existing wrappers, issue paths, and strict decoding behavior are unchanged.
+
 ## 0.7.0
 
 ### Added
